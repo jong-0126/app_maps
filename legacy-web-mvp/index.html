@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>딱도착 | 도착 시간 맞춤형 길찾기</title>
+    <meta
+      name="description"
+      content="원하는 도착 시간에 맞춰 최적 출발 시점과 경로를 추천하는 길찾기 앱 MVP"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="background-orb background-orb-left"></div>
+    <div class="background-orb background-orb-right"></div>
+
+    <div class="layout">
+      <aside class="hero-panel">
+        <div class="hero-badge">Arrival-first navigation</div>
+        <h1>딱도착</h1>
+        <p class="hero-copy">
+          가장 빠른 길보다, 제시간에 도착하는 길.
+          실시간 교통 변화까지 반영해 출발 시점과 정시 도착 가능성을 안내합니다.
+        </p>
+
+        <div class="hero-metrics">
+          <article class="metric-card">
+            <span>추천 출발 정확도</span>
+            <strong id="heroProbability">91%</strong>
+            <small>현재 시뮬레이션 기준</small>
+          </article>
+          <article class="metric-card">
+            <span>오늘 관리 일정</span>
+            <strong id="heroSchedules">3개</strong>
+            <small>반복 일정 포함</small>
+          </article>
+        </div>
+
+        <div class="hero-feature-list">
+          <div class="feature-pill">도착 시간 중심 추천</div>
+          <div class="feature-pill">실시간 재탐색</div>
+          <div class="feature-pill">정시 도착 확률</div>
+          <div class="feature-pill">일정 연동 준비</div>
+        </div>
+
+        <div class="hero-timeline">
+          <div class="timeline-line"></div>
+          <article class="timeline-card">
+            <span class="timeline-time">07:58</span>
+            <div>
+              <strong>회사 도착 루트</strong>
+              <p>출근 혼잡 12분 증가 예상, 지하철 우선 루트 추천</p>
+            </div>
+          </article>
+          <article class="timeline-card">
+            <span class="timeline-time">13:40</span>
+            <div>
+              <strong>면접장 이동</strong>
+              <p>정시 도착 확률 94%, 20분 여유 확보</p>
+            </div>
+          </article>
+        </div>
+      </aside>
+
+      <main class="app-shell">
+        <header class="app-header">
+          <div>
+            <p class="app-kicker">시간 맞춤형 길찾기 MVP</p>
+            <h2>원하는 시간에 맞춰 이동 계획 세우기</h2>
+          </div>
+          <div class="clock-card">
+            <span>현재 기준</span>
+            <strong id="liveClock"></strong>
+          </div>
+        </header>
+
+        <nav class="tabbar" aria-label="앱 메뉴">
+          <button class="tab active" data-tab="home">홈</button>
+          <button class="tab" data-tab="routes">경로 추천</button>
+          <button class="tab" data-tab="trip">이동 중</button>
+          <button class="tab" data-tab="schedule">일정 관리</button>
+          <button class="tab" data-tab="settings">설정</button>
+        </nav>
+
+        <section class="view active" id="view-home">
+          <div class="panel hero-form-panel">
+            <div class="panel-header">
+              <div>
+                <span class="eyebrow">Plan your arrival</span>
+                <h3>도착 시간 기준 이동 계획</h3>
+              </div>
+              <button id="swapLocationsBtn" class="ghost-button" type="button">출발지/목적지 바꾸기</button>
+            </div>
+
+            <form id="plannerForm" class="planner-form">
+              <label>
+                일정 이름
+                <input id="eventTitleInput" type="text" maxlength="40" placeholder="예: 9시 팀 미팅" />
+              </label>
+              <label>
+                출발지
+                <input id="originInput" type="text" list="placeOptions" placeholder="예: 성수역" required />
+              </label>
+              <label>
+                목적지
+                <input id="destinationInput" type="text" list="placeOptions" placeholder="예: 판교테크노밸리" required />
+              </label>
+              <label>
+                도착 희망 시각
+                <input id="arrivalInput" type="datetime-local" required />
+              </label>
+
+              <div class="planner-grid">
+                <label>
+                  이동 성향
+                  <select id="prioritySelect">
+                    <option value="onTime">정시 우선</option>
+                    <option value="balanced">균형형</option>
+                    <option value="economy">비용 절약</option>
+                  </select>
+                </label>
+                <label>
+                  이동 수단 선호
+                  <select id="transportSelect">
+                    <option value="balanced">복합 추천</option>
+                    <option value="transit">대중교통 중심</option>
+                    <option value="driving">자동차 중심</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="range-label">
+                여유 시간
+                <div class="range-value">
+                  <input id="bufferInput" type="range" min="0" max="40" step="5" value="10" />
+                  <strong id="bufferOutput">10분</strong>
+                </div>
+              </label>
+
+              <div class="action-row">
+                <button type="submit" class="primary-button">언제 출발할까?</button>
+                <button id="saveFavoriteBtn" type="button" class="secondary-button">현재 목적지 즐겨찾기</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="eyebrow">Quick fill</span>
+                <h3>즐겨찾기 장소</h3>
+              </div>
+            </div>
+            <div id="favoritesList" class="chip-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="eyebrow">Today</span>
+                <h3>다가오는 일정</h3>
+              </div>
+              <button id="importScheduleBtn" class="ghost-button" type="button">추천 일정 불러오기</button>
+            </div>
+            <div id="homeScheduleList" class="stack-list"></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-routes">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="eyebrow">Best departure</span>
+                <h3>추천 경로와 출발 시점</h3>
+              </div>
+              <button id="savePlanBtn" class="ghost-button" type="button">일정으로 저장</button>
+            </div>
+            <div id="routeSummary" class="route-summary empty-state">
+              아직 계획된 이동이 없습니다. 홈에서 목적지와 도착 시간을 입력해 주세요.
+            </div>
+          </div>
+
+          <div id="routeCards" class="route-card-grid"></div>
+        </section>
+
+        <section class="view" id="view-trip">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="eyebrow">Live navigation</span>
+                <h3>이동 중 모니터링</h3>
+              </div>
+              <div class="action-row compact">
+                <button id="startTripBtn" class="primary-button" type="button">모니터링 시작</button>
+                <button id="rerouteBtn" class="secondary-button" type="button">재탐색 시뮬레이션</button>
+              </div>
+            </div>
+
+            <div id="tripStatus" class="trip-status empty-state">
+              선택된 경로가 없습니다. 경로 추천 화면에서 루트를 선택해 주세요.
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="eyebrow">Updates</span>
+                <h3>실시간 알림 로그</h3>
+              </div>
+              <button id="tripResetBtn" class="ghost-button" type="button">모니터링 종료</button>
+            </div>
+            <div id="tripUpdates" class="stack-list"></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-schedule">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="eyebrow">Calendar-ready</span>
+                <h3>일정 기반 출발 추천</h3>
+              </div>
+            </div>
+
+            <form id="scheduleForm" class="planner-form compact-form">
+              <label>
+                일정 이름
+                <input id="scheduleTitleInput" type="text" maxlength="40" placeholder="예: 병원 예약" required />
+              </label>
+              <label>
+                목적지
+                <input id="scheduleDestinationInput" type="text" list="placeOptions" placeholder="예: 삼성서울병원" required />
+              </label>
+              <label>
+                도착 시각
+                <input id="scheduleArrivalInput" type="datetime-local" required />
+              </label>
+              <div class="planner-grid">
+                <label>
+                  기본 출발지
+                  <input id="scheduleOriginInput" type="text" list="placeOptions" placeholder="예: 집" required />
+                </label>
+                <label>
+                  여유 시간
+                  <select id="scheduleBufferSelect">
+                    <option value="10">10분</option>
+                    <option value="15">15분</option>
+                    <option value="20">20분</option>
+                    <option value="30">30분</option>
+                  </select>
+                </label>
+              </div>
+              <button type="submit" class="primary-button">일정 추가</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="eyebrow">Upcoming</span>
+                <h3>저장된 일정</h3>
+              </div>
+            </div>
+            <div id="scheduleList" class="stack-list"></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-settings">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="eyebrow">Preferences</span>
+                <h3>기본 설정</h3>
+              </div>
+            </div>
+
+            <div class="settings-grid">
+              <label class="setting-card">
+                <span>기본 여유 시간</span>
+                <div class="range-value">
+                  <input id="defaultBufferInput" type="range" min="0" max="40" step="5" value="10" />
+                  <strong id="defaultBufferOutput">10분</strong>
+                </div>
+              </label>
+
+              <label class="setting-card">
+                <span>기본 위험 대응</span>
+                <select id="riskModeSelect">
+                  <option value="conservative">보수적</option>
+                  <option value="standard">표준</option>
+                  <option value="aggressive">빠르게</option>
+                </select>
+              </label>
+
+              <label class="setting-card">
+                <span>도보 허용 범위</span>
+                <select id="walkingRangeSelect">
+                  <option value="short">짧게</option>
+                  <option value="medium">보통</option>
+                  <option value="long">길게 허용</option>
+                </select>
+              </label>
+
+              <label class="setting-card toggle-card">
+                <div>
+                  <span>브라우저 알림</span>
+                  <small>페이지가 열린 상태에서 출발 알림을 보냅니다.</small>
+                </div>
+                <input id="notificationsInput" type="checkbox" />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel integration-panel">
+            <div>
+              <span class="eyebrow">Integration points</span>
+              <h3>실서비스 연동 준비 상태</h3>
+              <p>
+                현재 버전은 시뮬레이션 데이터 기반입니다. 실제 서비스에서는 지도 API,
+                실시간 교통 데이터, 대중교통 지연 정보, 캘린더 인증을 연결하면 됩니다.
+              </p>
+            </div>
+            <ul class="integration-list">
+              <li>지도/경로 API 교체 포인트 준비</li>
+              <li>실시간 재탐색 로직 분리</li>
+              <li>일정 불러오기 흐름 설계 완료</li>
+            </ul>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <datalist id="placeOptions"></datalist>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
